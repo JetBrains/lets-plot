@@ -5,17 +5,24 @@
 
 package org.jetbrains.letsPlot.core.plot.base.render.svg
 
+import org.jetbrains.letsPlot.commons.values.Color
 import org.jetbrains.letsPlot.core.plot.base.render.linetype.LineType
+import org.jetbrains.letsPlot.core.plot.base.render.linetype.NamedLineType
 import org.jetbrains.letsPlot.datamodel.svg.dom.SvgShape
 import org.jetbrains.letsPlot.datamodel.svg.dom.slim.SvgSlimShape
 
 /**
  * The counterpart of SVG 'stroke-dasharray' attribute but
- * length of alternating dashes and gaps
- * is defined as multiples of line width
+ * length of alternating dashes and gaps is defined as multiples of line width.
+ * ImageMagick rejects a zero-length dash at the start of a pattern, so blank strokes are transparent.
  */
 object StrokeDashArraySupport {
     fun apply(element: SvgShape, strokeWidth: Double, lineType: LineType) {
+        if (lineType == NamedLineType.BLANK) {
+            element.strokeOpacity().set(0.0)
+            return
+        }
+
         val dashArray = toStrokeDashArray(strokeWidth, lineType)
         if (dashArray != null) {
             element.strokeDashArray().set(dashArray)
@@ -24,6 +31,11 @@ object StrokeDashArraySupport {
     }
 
     fun apply(element: SvgSlimShape, strokeWidth: Double, lineType: LineType) {
+        if (lineType == NamedLineType.BLANK) {
+            element.setStroke(Color.TRANSPARENT)
+            return
+        }
+
         val dashArray = toStrokeDashArray(strokeWidth, lineType)
         if (dashArray != null) {
             element.setStrokeDashArray(dashArray)
