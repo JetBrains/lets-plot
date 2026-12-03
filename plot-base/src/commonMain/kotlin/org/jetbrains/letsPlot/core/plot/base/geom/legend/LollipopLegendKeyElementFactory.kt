@@ -31,7 +31,7 @@ class LollipopLegendKeyElementFactory(
 
         val radius = radiusPx(p)
         val line = SvgLineElement(location.x, location.y + radius, location.x, location.y + radius + stickLength)
-        GeomHelper.decorate(line, p, strokeScaler = AesScaling::lineWidth)
+        GeomHelper.decorate(line, p, applyAlphaToAll = true, strokeScaler = AesScaling::lineWidth)
         g.children().add(line)
 
         return g

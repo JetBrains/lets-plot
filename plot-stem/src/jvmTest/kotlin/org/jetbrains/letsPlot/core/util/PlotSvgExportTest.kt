@@ -7,6 +7,7 @@ import org.jetbrains.letsPlot.commons.xml.Xml
 import org.jetbrains.letsPlot.commons.xml.Xml.XmlNode
 import org.jetbrains.letsPlot.core.util.PlotExportCommon.SizeUnit
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class PlotSvgExportTest {
     val plotSpec = parsePlotSpec("""
@@ -115,5 +116,45 @@ class PlotSvgExportTest {
         assertThat(root.attributes["width"]).isEqualTo("8.0in")
         assertThat(root.attributes["height"]).isEqualTo("6.0in")
         assertThat(root.attributes["viewBox"]).isEqualTo("0 0 768.0 576.0")
+    }
+
+    @Test
+    fun legendLinesUseMappedAlpha() {
+        for (geom in listOf("line", "path", "lollipop")) {
+            val spec = parsePlotSpec(
+                """
+                |{
+                |  "kind": "plot",
+                |  "data": {
+                |    "x": [1, 2, 1, 2],
+                |    "y": [1, 1, 2, 2],
+                |    "series": ["North", "North", "South", "South"]
+                |  },
+                |  "mapping": {"x": "x", "y": "y", "group": "series", "alpha": "series"},
+                |  "scales": [{"aesthetic": "alpha", "values": [0.25, 0.75]}],
+                |  "layers": [{"geom": "$geom", "color": "#234b73"}]
+                |}
+                """.trimMargin()
+            )
+            val svg = MonolithicCommon.buildSvgImageFromRawSpecs(spec, plotSize = null) { _ -> }
+            val root = Xml.parse(svg).root as XmlNode.Element
+            val legend = root.elements().last { node ->
+                val classes = node.elements().mapNotNull { it.attributes["class"] }.toSet()
+                "legend-title" in classes && "legend-item" in classes
+            }
+            val lineOpacities = legend.elements()
+                .filter { it.name == "line" && it.attributes["stroke"] == "rgb(35,75,115)" }
+                .map { it.attributes.getValue("stroke-opacity").toDouble() }
+                .toList()
+
+            assertEquals(listOf(64 / 255.0, 191 / 255.0), lineOpacities, geom)
+        }
+    }
+
+    private fun XmlNode.Element.elements(): Sequence<XmlNode.Element> = sequence {
+        yield(this@elements)
+        for (child in children.filterIsInstance<XmlNode.Element>()) {
+            yieldAll(child.elements())
+        }
     }
 }
