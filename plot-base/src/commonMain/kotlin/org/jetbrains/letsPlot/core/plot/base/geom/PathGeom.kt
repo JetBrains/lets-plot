@@ -9,6 +9,7 @@ import org.jetbrains.letsPlot.core.plot.base.Aesthetics
 import org.jetbrains.letsPlot.core.plot.base.CoordinateSystem
 import org.jetbrains.letsPlot.core.plot.base.GeomContext
 import org.jetbrains.letsPlot.core.plot.base.PositionAdjustment
+import org.jetbrains.letsPlot.core.plot.base.geom.legend.HLineLegendKeyElementFactory
 import org.jetbrains.letsPlot.core.plot.base.geom.util.GeomUtil
 import org.jetbrains.letsPlot.core.plot.base.geom.util.LinesHelper
 import org.jetbrains.letsPlot.core.plot.base.geom.util.TargetCollectorHelper
@@ -22,7 +23,7 @@ open class PathGeom : GeomBase() {
     var geodesic: Boolean = false
 
     override val legendKeyElementFactory: LegendKeyElementFactory
-        get() = HLineGeom.LEGEND_KEY_ELEMENT_FACTORY
+        get() = LEGEND_KEY_ELEMENT_FACTORY
 
     override fun buildIntern(
         root: SvgRoot,
@@ -50,5 +51,6 @@ open class PathGeom : GeomBase() {
 
     companion object {
         const val HANDLES_GROUPS = true
+        private val LEGEND_KEY_ELEMENT_FACTORY = HLineLegendKeyElementFactory(strokeAlphaEnabled = true)
     }
 }

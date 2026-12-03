@@ -14,12 +14,13 @@ import org.jetbrains.letsPlot.datamodel.svg.dom.SvgGElement
 import org.jetbrains.letsPlot.datamodel.svg.dom.SvgLineElement
 
 internal class HLineLegendKeyElementFactory(
-    private val transform: (DataPointAesthetics) -> DataPointAesthetics = { it }
+    private val transform: (DataPointAesthetics) -> DataPointAesthetics = { it },
+    private val strokeAlphaEnabled: Boolean = false
 ) : LegendKeyElementFactory {
 
     override fun createKeyElement(p: DataPointAesthetics, size: DoubleVector): SvgGElement {
         val line = SvgLineElement(0.0, size.y / 2, size.x, size.y / 2)
-        GeomHelper.decorate(line, transform(p))
+        GeomHelper.decorate(line, transform(p), applyAlphaToAll = strokeAlphaEnabled)
         val g = SvgGElement()
         g.children().add(line)
         return g
