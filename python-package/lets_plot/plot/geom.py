@@ -3814,6 +3814,7 @@ def geom_boxplot(mapping=None, *, data=None, stat=None, position=None, show_lege
                  manual_key=None, tooltips=None,
                  orientation=None,
                  fatten=None,
+                 outliers=True,
                  outlier_alpha=None, outlier_color=None, outlier_fill=None,
                  outlier_shape=None, outlier_size=None, outlier_stroke=None,
                  varwidth=None,
@@ -3859,6 +3860,9 @@ def geom_boxplot(mapping=None, *, data=None, stat=None, position=None, show_lege
         If the automatic detection doesn't work, it can be set explicitly by specifying the 'x' or 'y' orientation.
     fatten : float, default=2.0
         A multiplicative factor applied to size of the middle bar.
+    outliers : bool, default=True
+        If False, omit the outlier points and their tooltips. All observations
+        still contribute to the boxplot statistics.
     outlier_alpha : float
         Default transparency aesthetic for outliers.
     outlier_color : str
@@ -4029,7 +4033,7 @@ def geom_boxplot(mapping=None, *, data=None, stat=None, position=None, show_lege
                           color_by=color_by, fill_by=fill_by,
                           na_rm=na_rm,
                           **other_args)
-    if stat is None or stat == 'boxplot':
+    if outliers and (stat is None or stat == 'boxplot'):
         outlier_param = lambda name, value: value if value is not None else other_args.get(name)
         outlier_fatten = 4
         size = outlier_param('size', outlier_size)
