@@ -37,6 +37,16 @@ class TestWithListAndDictArgs:
         assert spec.as_dict() == expected
 
 
+@pytest.mark.parametrize('stat', [None, 'boxplot'])
+def test_boxplot_without_outliers(stat):
+    default = gg.ggplot() + gg.geom_boxplot(stat=stat)
+    layers = default.as_dict()['layers']
+    assert layers[1]['stat'] == 'boxplot_outlier'
+
+    plot = gg.ggplot() + gg.geom_boxplot(stat=stat, outliers=False)
+    assert plot.as_dict()['layers'] == [layers[0]]
+
+
 def test_empty_layer_tooltips():
     spec = gg.ggplot() + gg.geom_point(tooltips=gg.layer_tooltips())
     assert spec.as_dict()['layers'][0]['tooltips'] == {'formats': []}
