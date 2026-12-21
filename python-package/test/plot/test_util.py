@@ -29,3 +29,15 @@ def test_as_boolean(val, default, expected):
 def test_import():
     import lets_plot
     assert lets_plot.__version__ is not None
+
+
+@pytest.mark.parametrize('columns', [[0, 1], [0, 'y']])
+def test_key_int2str_preserves_input_columns(columns):
+    pd = pytest.importorskip('pandas')
+    data = pd.DataFrame([[1, 2]], columns=columns)
+
+    result = util.key_int2str(data)
+
+    assert list(data.columns) == columns
+    assert list(result.columns) == [str(col) for col in columns]
+    assert result['0'].tolist() == [1]
