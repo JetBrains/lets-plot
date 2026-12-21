@@ -251,6 +251,7 @@ def geo_data_frame_to_crs(gdf: 'GeoDataFrame', use_crs: Optional[str]):
 def key_int2str(data):
     if pandas.lazy_is_instance(data, 'DataFrame'):
         if data.columns.inferred_type == 'integer' or data.columns.inferred_type == 'mixed-integer':
+            data = data.copy(deep=False)
             data.columns = data.columns.astype(str)
         return data
 
