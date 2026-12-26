@@ -5,3 +5,5 @@
 ### Changed
 
 ### Fixed
+
+- `as_discrete()` now preserves custom axis and legend titles when `levels` is specified (#1132).

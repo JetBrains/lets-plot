@@ -14,7 +14,7 @@ np = LazyModule('numpy')
 pd = LazyModule('pandas')
 pl = LazyModule('polars')
 
-from lets_plot import aes, ggplot, geom_point
+from lets_plot import aes, ggplot, geom_point, scale_color_discrete
 from lets_plot.mapping import as_discrete
 
 def _data_dict():
@@ -167,20 +167,43 @@ def test_as_discrete_regression():
     ]
 
 
-# This test fixates the current behavior of the library:
-# If levels are specified, the label should not be added to the mapping annotations.
-# Why not fix - if both levels and label are specified, the levels get ignored.
-def test_do_not_add_label_if_levels_are_specified():
+def test_factor_label_sets_scale_name_without_remapping():
     d = {
         'X': [1, 0]
     }
 
     p = ggplot(d, aes(x=as_discrete('X', levels=[0, 1], label="The X"))) + geom_point()
 
+    assert p.as_dict()['scales'] == [{'aesthetic': 'x', 'name': 'The X'}]
     assert p.as_dict()['data_meta']['series_annotations'] == [
         {'column': 'X', 'type': 'int', 'factor_levels': [0, 1]}
     ]
     assert 'mapping_annotations' not in p.as_dict()['data_meta']
+
+
+def test_layer_factor_label_precedes_explicit_scale():
+    p = ggplot({'x': [1, 2], 'y': [0, 0], 'c': [1, 2]}, aes('x', 'y')) + geom_point(
+        aes(color=as_discrete('c', label='CCC', levels=[2, 1])))
+    spec = p.as_dict()
+    assert spec['layers'][0]['data_meta'] == {
+        'series_annotations': [{'column': 'c', 'factor_levels': [2, 1]}]
+    }
+    assert spec['scales'] == [{'aesthetic': 'color', 'name': 'CCC'}]
+
+    override = scale_color_discrete(name='Override')
+    assert (p + override).as_dict()['scales'] == spec['scales'] + [override.as_dict()]
+
+
+def test_layer_factor_titles_are_combined_once_in_layer_order():
+    data = {'x': [1, 2], 'y': [0, 0], 'c': [1, 2], 'd': [2, 1]}
+    p = ggplot(data, aes('x', 'y', color=as_discrete('c', label='First', levels=[2, 1])))
+    second = geom_point(aes(color=as_discrete('d', label='Second', levels=[2, 1])))
+    assert (p + second).as_dict()['scales'] == [{'aesthetic': 'color', 'name': 'Second'}]
+    combined = p + geom_point() + second + second
+    assert combined.as_dict()['scales'] == [{'aesthetic': 'color', 'name': 'First, Second'}]
+    assert combined.as_dict() == combined.as_dict()
+    mixed = p + geom_point() + geom_point(aes(color='d'))
+    assert mixed.as_dict()['scales'] == [{'aesthetic': 'color', 'name': 'First, d'}]
 
 
 def test_values_list_in_aes_doest_not_produce_series_annotations():
@@ -319,7 +342,7 @@ def test_factor_levels_with_ordering():
         x=as_discrete('v1', order=-1),
         y='v2',
         a=as_discrete('v1', levels=['foo', 'bar']),
-        b=as_discrete('v2', levels=[2, 1], label='V2')  # do not lose the label in mapping annotations
+        b=as_discrete('v2', levels=[2, 1], label='V2')
     )
 
     p = ggplot(data, mapping) + geom_point()
