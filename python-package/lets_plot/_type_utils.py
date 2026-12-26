@@ -282,7 +282,7 @@ def _standardize_value(v):
         # python containers
         if isinstance(v, dict):
             return standardize_dict(v)
-        if isinstance(v, list):
+        if isinstance(v, (list, range)):
             return [_standardize_value(elem) for elem in v]
         if isinstance(v, tuple):
             return [_standardize_value(elem) for elem in v]
