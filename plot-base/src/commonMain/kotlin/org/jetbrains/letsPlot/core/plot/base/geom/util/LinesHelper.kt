@@ -16,6 +16,7 @@ import org.jetbrains.letsPlot.core.commons.geometry.PolylineSimplifier.Companion
 import org.jetbrains.letsPlot.core.plot.base.*
 import org.jetbrains.letsPlot.core.plot.base.aes.AesScaling
 import org.jetbrains.letsPlot.core.plot.base.aes.AestheticsUtil
+import org.jetbrains.letsPlot.core.plot.base.geom.StepGeom.Direction
 import org.jetbrains.letsPlot.core.plot.base.geom.util.GeomUtil.createPathDataFromRectangle
 import org.jetbrains.letsPlot.core.plot.base.render.svg.LinePath
 import org.jetbrains.letsPlot.datamodel.svg.dom.SvgNode
@@ -239,31 +240,15 @@ open class LinesHelper(
     }
 
     fun createSteps(paths: Collection<PathData>, horizontalThenVertical: Boolean): List<LinePath> {
-        val linePaths = ArrayList<LinePath>()
+        return createSteps(paths, if (horizontalThenVertical) Direction.HV else Direction.VH, flipped = false)
+    }
 
-        // draw step for each group
-        paths.forEach { subPath ->
-            val points = subPath.coordinates
-            if (points.isNotEmpty()) {
-                val newPoints = ArrayList<DoubleVector>()
-                var prev: DoubleVector? = null
-                for (point in points) {
-                    if (prev != null) {
-                        val x = if (horizontalThenVertical) point.x else prev.x
-                        val y = if (horizontalThenVertical) prev.y else point.y
-                        newPoints.add(DoubleVector(x, y))
-                    }
-                    newPoints.add(point)
-                    prev = point
-                }
-
-                val line = LinePath.line(newPoints)
-                decorate(line, subPath.aes, filled = false)
-                linePaths.add(line)
-            }
+    internal fun createSteps(paths: Collection<PathData>, direction: Direction, flipped: Boolean): List<LinePath> {
+        return paths.map { path ->
+            val line = LinePath.line(direction.stepCoordinates(path.coordinates, flipped))
+            decorate(line, path.aes, filled = false)
+            line
         }
-
-        return linePaths
     }
 
     // TODO: inline. N.B.: for linear geoms, be careful with the closePath parameter

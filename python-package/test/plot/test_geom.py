@@ -65,3 +65,15 @@ def test_layer_tooltips_none():
 def test_layer_tooltips_geom_blank():
     spec = gg.ggplot() + gg.geom_blank()
     assert spec.as_dict()['layers'][0] == { 'geom': 'blank', 'data_meta': {}, 'mapping': {}, 'inherit_aes': False,  'tooltips': 'none'}
+
+
+@pytest.mark.parametrize('direction', ['mid', 'MID'])
+def test_geom_step_mid(direction):
+    layer = gg.geom_step(gg.aes(group='series'), direction=direction, tooltips=['value']).as_dict()
+    assert layer['direction'] == direction
+    assert layer['mapping']['group'] == 'series'
+    assert layer['tooltips']['variables'] == ['value']
+
+
+def test_geom_step_uses_renderer_default():
+    assert 'direction' not in gg.geom_step().as_dict()
