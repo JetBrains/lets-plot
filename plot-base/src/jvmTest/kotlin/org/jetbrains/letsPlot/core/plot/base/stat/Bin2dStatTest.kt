@@ -8,16 +8,86 @@ package org.jetbrains.letsPlot.core.plot.base.stat
 import junit.framework.TestCase
 import org.hamcrest.MatcherAssert
 import org.hamcrest.Matchers
+import org.jetbrains.letsPlot.core.plot.base.Aes
 import org.jetbrains.letsPlot.core.plot.base.DataFrame
+import org.jetbrains.letsPlot.core.plot.base.aes.AestheticsBuilder
 import org.jetbrains.letsPlot.core.plot.base.data.DataFrameAssert
 import org.jetbrains.letsPlot.core.plot.base.data.DataFrameUtil
 import org.jetbrains.letsPlot.core.plot.base.data.TransformVar
-import org.jetbrains.letsPlot.core.plot.base.stat.Bin2dStat
-import org.jetbrains.letsPlot.core.plot.base.stat.SimpleStatContext
-import org.jetbrains.letsPlot.core.plot.base.stat.Stats
+import org.jetbrains.letsPlot.core.plot.base.geom.Bin2dGeom
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Bin2dStatTest {
+    @Test
+    fun singleRowOrColumnCoversData() {
+        val values = listOf(0.0, 0.0, 1.0, 2.0)
+        val df = DataFrame.Builder()
+            .putNumeric(TransformVar.X, values)
+            .putNumeric(TransformVar.Y, values)
+            .build()
+
+        assertTiles(df, Bin2dStat(2, 1), listOf(2.0, 2.0), 1.5, 4.0)
+        assertTiles(df, Bin2dStat(1, 2), listOf(2.0, 2.0), 4.0, 1.5)
+        assertTiles(df, Bin2dStat(1, 1), listOf(4.0), 4.0, 4.0)
+    }
+
+    @Test
+    fun explicitBinWidthSurvivesMissingBinsAndConstantAxis() {
+        val df = DataFrame.Builder()
+            .putNumeric(TransformVar.X, listOf(0.0, 6.0))
+            .putNumeric(TransformVar.Y, listOf(3.0, 3.0))
+            .build()
+
+        assertTiles(df, Bin2dStat(binWidthX = 2.0, binCountY = 1), listOf(1.0, 1.0), 2.0, 1.0)
+        assertTiles(df, Bin2dStat(binCountX = 1, binWidthY = 3.0), listOf(2.0), 12.0, 3.0)
+    }
+
+    @Test
+    fun coincidentPointsUseOneOccupiedCellOfTheExpandedGrid() {
+        val df = DataFrame.Builder()
+            .putNumeric(TransformVar.X, listOf(5.0, 5.0))
+            .putNumeric(TransformVar.Y, listOf(-2.0, -2.0))
+            .build()
+
+        assertTiles(df, Bin2dStat(4, 2), listOf(2.0), 0.25, 0.5)
+    }
+
+    private fun assertTiles(
+        df: DataFrame,
+        stat: Bin2dStat,
+        counts: List<Double>,
+        width: Double,
+        height: Double
+    ) {
+        val bins = stat.apply(df, SimpleStatContext(df))
+        assertEquals(counts, bins.getNumeric(Stats.COUNT))
+        fun values(aes: Aes<Double>) = bins.getNumeric(stat.getDefaultMapping(aes))
+
+        val aesthetics = AestheticsBuilder(bins.rowCount())
+            .x(values(Aes.X)::get)
+            .y(values(Aes.Y)::get)
+            .width(values(Aes.WIDTH)::get)
+            .height(values(Aes.HEIGHT)::get)
+            .build()
+        val geom = Bin2dGeom()
+        val resX = aesthetics.resolution(Aes.X, 1.0)
+        val resY = aesthetics.resolution(Aes.Y, 1.0)
+        val tiles = aesthetics.dataPoints().map { point ->
+            val xSpan = geom.widthSpan(point, Aes.X, resX, false)!!
+            val ySpan = geom.heightSpan(point, Aes.Y, resY, false)!!
+            assertEquals(width, xSpan.length, 1e-10)
+            assertEquals(height, ySpan.length, 1e-10)
+            xSpan to ySpan
+        }
+        for ((x, y) in df.getNumeric(TransformVar.X).zip(df.getNumeric(TransformVar.Y))) {
+            assertTrue("No occupied tile covers ($x, $y)", tiles.any { (xSpan, ySpan) ->
+                x!! in xSpan && y!! in ySpan
+            })
+        }
+    }
+
     @Test
     fun twoPointsInOneBin() {
         val df = DataFrameUtil.fromMap(
@@ -102,22 +172,20 @@ class Bin2dStatTest {
 
         val statDf = applyBin2dStat(df, 2, 2, drop = true)
 
-        // Only bins with count > 0, except that has indices (0, 0), (0, 1) and (1, 0)
-        // expecting count = [1, NaN, NaN, 1]
-        MatcherAssert.assertThat(statDf.getNumeric(Stats.COUNT), Matchers.contains(1.0, Double.NaN, Double.NaN, 1.0))
+        MatcherAssert.assertThat(statDf.getNumeric(Stats.COUNT), Matchers.contains(1.0, 1.0))
 
         // width == 0.75
         // height == 0.75 -> area == 0.5625
         val normFactor = 1 / 0.5625
         // If density sum / normFactor == 1 -> density sum == normFactor
         @Suppress("UNCHECKED_CAST")
-        val densitySum = (statDf.getNumeric(Stats.DENSITY) as List<Double>).filter { it.isFinite() }.sum()
+        val densitySum = (statDf.getNumeric(Stats.DENSITY) as List<Double>).sum()
         TestCase.assertEquals(normFactor, densitySum)
 
         // expecting density - 1/2 in first and last bins
         MatcherAssert.assertThat(
             statDf.getNumeric(Stats.DENSITY),
-            Matchers.contains(densitySum / 2, Double.NaN, Double.NaN, densitySum / 2)
+            Matchers.contains(densitySum / 2, densitySum / 2)
         )
     }
 
@@ -171,7 +239,7 @@ class Bin2dStatTest {
             }
             DataFrameAssert.assertHasVars(
                 statDf,
-                listOf(Stats.X, Stats.Y, Stats.COUNT, Stats.DENSITY),
+                listOf(Stats.X, Stats.Y, Stats.WIDTH, Stats.HEIGHT, Stats.COUNT, Stats.DENSITY),
                 expectedSize
             )
             return statDf

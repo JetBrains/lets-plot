@@ -11,6 +11,7 @@ import org.jetbrains.letsPlot.core.plot.base.DataFrame
 import org.jetbrains.letsPlot.core.plot.base.GeomKind
 import org.jetbrains.letsPlot.core.plot.base.Stat
 import org.jetbrains.letsPlot.core.plot.base.data.DataFrameUtil
+import org.jetbrains.letsPlot.core.plot.base.stat.Bin2dStat
 import org.jetbrains.letsPlot.core.plot.base.stat.Stats
 import org.jetbrains.letsPlot.core.plot.base.util.YOrientationBaseUtil
 import org.jetbrains.letsPlot.core.plot.builder.VarBinding
@@ -117,11 +118,17 @@ internal object DataConfigUtil {
 
         if (clientSide) {
             // add stat default mappings
-            val statDefMapping = Stats.defaultMapping(stat).let {
+            var statDefMapping = Stats.defaultMapping(stat).let {
                 when (isYOrientation) {
                     true -> YOrientationBaseUtil.flipAesKeys(it)
                     false -> it
                 }
+            }
+            // A tile with an explicit unit uses its usual size (one unit) unless mapped.
+            // Applying that unit to an absolute bin width would scale the tile twice.
+            if (stat is Bin2dStat && geomKind == GeomKind.TILE) {
+                if (layerOptions[Option.Geom.Tile.WIDTH_UNIT] != null) statDefMapping = statDefMapping - Aes.WIDTH
+                if (layerOptions[Option.Geom.Tile.HEIGHT_UNIT] != null) statDefMapping = statDefMapping - Aes.HEIGHT
             }
             // Only keys (aes) in 'statDefMapping' that are not already present in 'aesMappinds'.
             aesMappings = statDefMapping + aesMappings

@@ -87,11 +87,14 @@ class GeomProvider internal constructor(
             )
         }
 
-        fun bin2d(): GeomProvider {
+        fun bin2d(): GeomProvider = bin2d { Bin2dGeom() }
+
+        fun bin2d(supplier: (Context) -> Bin2dGeom): GeomProvider {
             return GeomProvider(
                 GeomKind.BIN_2D,
-                Bin2dGeom.HANDLES_GROUPS
-            ) { Bin2dGeom() }
+                Bin2dGeom.HANDLES_GROUPS,
+                supplier
+            )
         }
 
         fun hex(supplier: (Context) -> Geom): GeomProvider {

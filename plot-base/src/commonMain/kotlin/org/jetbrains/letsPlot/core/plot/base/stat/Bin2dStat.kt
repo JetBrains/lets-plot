@@ -101,6 +101,8 @@ class Bin2dStat(
         return DataFrame.Builder()
             .putNumeric(Stats.X, binsData.x)
             .putNumeric(Stats.Y, binsData.y)
+            .putNumeric(Stats.WIDTH, List(binsData.x.size) { xCountAndWidthFinal.width })
+            .putNumeric(Stats.HEIGHT, List(binsData.y.size) { yCountAndWidthFinal.width })
             .putNumeric(Stats.COUNT, binsData.count)
             .putNumeric(Stats.DENSITY, binsData.density)
             .build()
@@ -154,21 +156,6 @@ class Bin2dStat(
                 }
 
                 if (drop && count == 0.0) {
-                    // resolution hack (similar to BinStat) - need at least two consecutive values (along each axis), or size of the bin will be incorrect
-                    when {
-                        xIndex == 0 && yIndex in setOf(0, 1) -> {
-                            xs.add(Double.NaN)
-                            ys.add(y0 + yIndex * binHeight)
-                            counts.add(Double.NaN)
-                            densities.add(Double.NaN)
-                        }
-                        xIndex in setOf(0, 1) && yIndex == 0 -> {
-                            xs.add(x0 + xIndex * binWidth)
-                            ys.add(Double.NaN)
-                            counts.add(Double.NaN)
-                            densities.add(Double.NaN)
-                        }
-                    }
                     continue
                 }
 
@@ -193,6 +180,8 @@ class Bin2dStat(
         private val DEF_MAPPING: Map<Aes<*>, DataFrame.Variable> = mapOf(
             Aes.X to Stats.X,
             Aes.Y to Stats.Y,
+            Aes.WIDTH to Stats.WIDTH,
+            Aes.HEIGHT to Stats.HEIGHT,
             Aes.FILL to Stats.COUNT
         )
 

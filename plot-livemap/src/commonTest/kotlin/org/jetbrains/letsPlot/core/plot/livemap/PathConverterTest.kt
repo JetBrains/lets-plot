@@ -5,8 +5,12 @@
 
 package org.jetbrains.letsPlot.core.plot.livemap
 
+import org.jetbrains.letsPlot.commons.intern.typedGeometry.explicitVec
 import org.jetbrains.letsPlot.core.plot.base.aes.AestheticsBuilder.Companion.constant
+import org.jetbrains.letsPlot.core.plot.base.geom.Bin2dGeom
+import org.jetbrains.letsPlot.core.plot.base.geom.DimensionUnit
 import org.jetbrains.letsPlot.core.plot.base.geom.PathGeom
+import org.jetbrains.letsPlot.core.plot.base.geom.TileGeom
 import org.jetbrains.letsPlot.core.plot.base.render.linetype.NamedLineType
 import org.jetbrains.letsPlot.core.plot.livemap.ConverterDataHelper.AestheticsDataHelper
 import org.jetbrains.letsPlot.core.plot.livemap.ConverterDataHelper.GENERIC_POINTS
@@ -19,6 +23,7 @@ import org.jetbrains.letsPlot.core.plot.livemap.MapObjectMatcher.Companion.vecto
 import org.jetbrains.letsPlot.gis.geoprotocol.Boundary
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class PathConverterTest {
     private var aesData: AestheticsDataHelper? = null
@@ -73,6 +78,28 @@ class PathConverterTest {
         matcher!!.locationBoundingBoxes(sizeEq(1))
 
         assertMapObject()
+    }
+
+    @Test
+    fun tileDimensionsAreScaledOnlyForResolutionUnits() {
+        val data = AestheticsDataHelper.create()
+        data.addGroup(listOf(explicitVec(0.0, 0.0), explicitVec(5.0, 3.0)))
+        data.builder()
+            .width(constant(2.0))
+            .height(constant(4.0))
+        val converter = data.buildConverter()
+
+        fun dimensions(tile: DataPointLiveMapAesthetics): Pair<Double, Double> {
+            val points = tile.geometry!!
+            return (points.maxOf { it.x } - points.minOf { it.x }) to
+                    (points.maxOf { it.y } - points.minOf { it.y })
+        }
+
+        assertEquals(2.0 to 4.0, dimensions(converter.toTile(Bin2dGeom()).first()))
+        val mixed = TileGeom().apply { heightUnit = DimensionUnit.IDENTITY }
+        assertEquals(10.0 to 4.0, dimensions(converter.toTile(mixed).first()))
+        assertEquals(10.0 to 12.0, dimensions(converter.toTile(TileGeom()).first()))
+        assertEquals(10.0 to 12.0, dimensions(converter.toTile().first()))
     }
 
     private fun assertMapObject() {

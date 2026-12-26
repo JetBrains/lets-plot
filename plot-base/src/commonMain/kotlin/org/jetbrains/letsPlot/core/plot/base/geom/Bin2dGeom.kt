@@ -6,6 +6,12 @@
 package org.jetbrains.letsPlot.core.plot.base.geom
 
 class Bin2dGeom : TileGeom() {
+    init {
+        // The stat supplies the actual bin sizes even when there is only one center.
+        widthUnit = DimensionUnit.IDENTITY
+        heightUnit = DimensionUnit.IDENTITY
+    }
+
     companion object {
         const val HANDLES_GROUPS = false
     }
