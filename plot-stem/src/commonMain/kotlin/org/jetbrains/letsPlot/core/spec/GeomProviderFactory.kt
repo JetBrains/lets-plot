@@ -9,6 +9,7 @@ import org.jetbrains.letsPlot.commons.intern.datetime.TimeZone
 import org.jetbrains.letsPlot.core.plot.base.Aes
 import org.jetbrains.letsPlot.core.plot.base.FormatterUtil
 import org.jetbrains.letsPlot.core.plot.base.GeomKind
+import org.jetbrains.letsPlot.core.plot.base.StatKind
 import org.jetbrains.letsPlot.core.plot.base.geom.*
 import org.jetbrains.letsPlot.core.plot.base.geom.repel.LabelForceLayout
 import org.jetbrains.letsPlot.core.plot.base.geom.util.LabelOptions
@@ -33,7 +34,6 @@ internal object GeomProviderFactory {
         PROVIDER[GeomKind.BAR] = GeomProvider.bar()
         PROVIDER[GeomKind.RIBBON] = GeomProvider.ribbon()
         PROVIDER[GeomKind.LINE_RANGE] = GeomProvider.lineRange()
-        PROVIDER[GeomKind.BIN_2D] = GeomProvider.bin2d()
         PROVIDER[GeomKind.CONTOUR] = GeomProvider.contour()
         PROVIDER[GeomKind.CONTOURF] = GeomProvider.contourf()
         PROVIDER[GeomKind.POLYGON] = GeomProvider.polygon()
@@ -123,11 +123,19 @@ internal object GeomProviderFactory {
                 geom
             }
 
+            GeomKind.BIN_2D -> GeomProvider.bin2d {
+                Bin2dGeom().apply {
+                    widthUnit = tileUnit(layerConfig, Aes.WIDTH, TileGeom.DEF_WIDTH_UNIT)
+                    heightUnit = tileUnit(layerConfig, Aes.HEIGHT, TileGeom.DEF_HEIGHT_UNIT)
+                }
+            }
+
             GeomKind.TILE -> GeomProvider.tile {
                 TileGeom().apply {
-                    this.widthUnit = dimensionUnit(layerConfig, Option.Geom.Tile.WIDTH_UNIT) ?: TileGeom.DEF_WIDTH_UNIT
-                    this.heightUnit =
-                        dimensionUnit(layerConfig, Option.Geom.Tile.HEIGHT_UNIT) ?: TileGeom.DEF_HEIGHT_UNIT
+                    widthUnit = dimensionUnit(layerConfig, Option.Geom.Tile.WIDTH_UNIT)
+                        ?: tileUnit(layerConfig, Aes.WIDTH, TileGeom.DEF_WIDTH_UNIT)
+                    heightUnit = dimensionUnit(layerConfig, Option.Geom.Tile.HEIGHT_UNIT)
+                        ?: tileUnit(layerConfig, Aes.HEIGHT, TileGeom.DEF_HEIGHT_UNIT)
                 }
             }
 
@@ -568,6 +576,14 @@ internal object GeomProviderFactory {
             "Either ymin, ymax or xmin, xmax must be specified for the $geomName."
         }
         return isVertical
+    }
+
+    private fun tileUnit(layer: LayerConfig, aes: Aes<Double>, default: DimensionUnit): DimensionUnit {
+        // Stat defaults are bindings too. Only the generated sizes are absolute.
+        if (layer.statKind == StatKind.BIN2D && layer.getVariableForAes(aes) == layer.stat.getDefaultMapping(aes)) {
+            return DimensionUnit.IDENTITY
+        }
+        return default
     }
 
     private fun dimensionUnit(layerConfig: LayerConfig, option: String): DimensionUnit? {

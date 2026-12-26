@@ -46,7 +46,7 @@ object LayerConverter {
                 SEGMENT -> MapLayerKind.PATH to dataPointsConverter.toSegment(layer.geom as SegmentGeom)
                 CURVE -> MapLayerKind.PATH to dataPointsConverter.toCurve(layer.geom as CurveGeom)
                 RECT -> MapLayerKind.POLYGON to dataPointsConverter.toRect()
-                TILE, BIN_2D -> MapLayerKind.POLYGON to dataPointsConverter.toTile()
+                TILE, BIN_2D -> MapLayerKind.POLYGON to dataPointsConverter.toTile(layer.geom as TileGeom)
                 SPOKE -> MapLayerKind.PATH to dataPointsConverter.toSpoke(layer.geom as SpokeGeom)
                 DENSITY2D, CONTOUR, PATH -> MapLayerKind.PATH to dataPointsConverter.toPath(layer.geom)
                 POINT_DENSITY -> MapLayerKind.POINT to dataPointsConverter.toPoint(layer.geom as PointDensityGeom)

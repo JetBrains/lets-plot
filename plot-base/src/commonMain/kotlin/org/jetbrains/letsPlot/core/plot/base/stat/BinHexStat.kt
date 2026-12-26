@@ -139,7 +139,7 @@ class BinHexStat(
                 val count = countByBinIndexKey[binIndexKey] ?: 0.0
 
                 if (drop && count == 0.0) {
-                    // resolution hack (similar to Bin2dStat) - need at least two consecutive values (along each axis), or size of the bin will be incorrect
+                    // resolution hack - need at least two consecutive values (along each axis), or size of the bin will be incorrect
                     when {
                         xIndex == 0 && yIndex == 0 -> {
                             xs += listOf(x0, Double.NaN)

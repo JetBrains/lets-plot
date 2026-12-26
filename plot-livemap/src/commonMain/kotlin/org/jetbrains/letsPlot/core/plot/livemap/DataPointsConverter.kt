@@ -73,7 +73,8 @@ internal class DataPointsConverter(
     fun toVerticalLine() = pointFeatureConverter.vLine()
     fun toSegment(geom: SegmentGeom) = mySinglePathFeatureConverter.segment(geom)
     fun toRect() = myMultiPathFeatureConverter.rect()
-    fun toTile() = mySinglePathFeatureConverter.tile()
+    fun toTile() = toTile(TileGeom())
+    fun toTile(geom: TileGeom) = mySinglePathFeatureConverter.tile(geom)
     fun toPath(geom: Geom) = myMultiPathFeatureConverter.path(geom)
     fun toPolygon() = myMultiPathFeatureConverter.polygon()
     fun toText(geom: Geom) = pointFeatureConverter.text(geom)
@@ -187,9 +188,9 @@ internal class DataPointsConverter(
     private class SinglePathFeatureConverter(
         aesthetics: Aesthetics
     ) : PathFeatureConverterBase(aesthetics) {
-        fun tile(): List<DataPointLiveMapAesthetics> {
-            val resX = getResolution(Aes.X)
-            val resY = getResolution(Aes.Y)
+        fun tile(geom: TileGeom): List<DataPointLiveMapAesthetics> {
+            val resX = if (geom.widthUnit == DimensionUnit.IDENTITY) 1.0 else getResolution(Aes.X)
+            val resY = if (geom.heightUnit == DimensionUnit.IDENTITY) 1.0 else getResolution(Aes.Y)
             return process(isClosed = true, dataPointToGeometry = { p ->
                 if (SeriesUtil.allFinite(p.x(), p.y(), p.width(), p.height())) {
                     val w = nonZero(p.width()!! * resX, 1.0)
