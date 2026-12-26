@@ -275,6 +275,40 @@ class FeatureSpec():
                         .format(self.__class__, other.__class__))
 
 
+def _factor_title_scales(plot):
+    # Keep ordered factors on their original columns. Remapping them with
+    # as_discrete would lose the level order.
+    def titles(spec):
+        return spec.get('data_meta', {}).pop('_factor_scale_names', {})
+
+    shared = titles(plot)
+    layers = [(layer, titles(layer)) for layer in plot['layers'] or [{}]]
+    if not shared and not any(names for _, names in layers):
+        return []
+
+    labels = {}
+    factors = set()
+    for layer, names in layers:
+        mapping = layer.get('mapping', {})
+        effective = {}
+        if layer.get('inherit_aes', True):
+            effective.update(plot.get('mapping', {}))
+            effective.update(shared)
+            factors.update(shared.keys() - mapping.keys())
+        effective.update(mapping)
+        effective.update(names)
+        factors.update(names)
+        for aes, label in effective.items():
+            if isinstance(label, str) and label != aes:
+                labels.setdefault(aes, {})[label] = None
+
+    return [
+        {'aesthetic': aes, 'name': ', '.join(values)}
+        for aes, values in labels.items()
+        if aes in factors and (len(values) == 1 or aes not in ('x', 'y'))
+    ]
+
+
 class PlotSpec(FeatureSpec):
     """
     A class of the initial plot object.
@@ -469,8 +503,10 @@ class PlotSpec(FeatureSpec):
     def as_dict(self):
         d = super().as_dict()
         d['kind'] = self.kind
-        d['scales'] = [scale.as_dict() for scale in self.__scales]
         d['layers'] = [layer.as_dict() for layer in self.__layers]
+        # Explicit scales added later can override these default titles.
+        d['scales'] = _factor_title_scales(d)
+        d['scales'].extend(scale.as_dict() for scale in self.__scales)
         d['metainfo_list'] = [metainfo.as_dict() for metainfo in self.__metainfo_list]
         return d
 

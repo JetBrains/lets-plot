@@ -106,17 +106,20 @@ def as_annotated_data(data: Any, mapping_spec: FeatureSpec) -> Tuple:
 
     # fill mapping annotations
     mapping_annotations = []
+    factor_scale_names = {}
     for var_name, meta_data in mapping_meta_by_var.items():
         for aesthetic, mapping_meta in meta_data.items():
             if mapping_meta.annotation == 'as_discrete':
+                label = mapping_meta.parameters.get('label')
                 if 'factor_levels' in series_annotations.get(var_name, {}):
-                    #  there is a bug - if label is set then levels are not applied
+                    # An as_discrete annotation would bind a new column without the factor levels.
+                    if label is not None and label != var_name:
+                        factor_scale_names[aesthetic] = label
                     continue
 
                 mapping_annotation = {}
 
                 # Note that the label is always set; otherwise, the scale title will appear as 'color.cyl'
-                label = mapping_meta.parameters.get('label')
                 if label is not None:
                     mapping_annotation.setdefault('parameters', {})['label'] = label
 
@@ -139,6 +142,8 @@ def as_annotated_data(data: Any, mapping_spec: FeatureSpec) -> Tuple:
                     mapping_annotations.append(mapping_annotation)
 
     data_meta = {}
+    if factor_scale_names:
+        data_meta['_factor_scale_names'] = factor_scale_names
 
     if len(series_annotations) > 0:
         data_meta.update({'series_annotations': list(series_annotations.values())})

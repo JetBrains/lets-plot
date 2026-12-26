@@ -627,6 +627,31 @@ class AsDiscreteTest {
     }
 
     @Test
+    fun `factor legend keeps level order with a default or overridden scale name`() {
+        fun checkLegend(extraScale: String, expectedName: String) {
+            val spec = """
+                {
+                  "kind": "plot",
+                  "data": {"x": [1, 2], "y": [0, 0], "c": [1, 2]},
+                  "mapping": {"x": "x", "y": "y"},
+                  "layers": [{
+                    "geom": "point",
+                    "mapping": {"color": "c"},
+                    "data_meta": {"series_annotations": [{"column": "c", "factor_levels": [2, 1]}]}
+                  }],
+                  "scales": [{"aesthetic": "color", "name": "CCC"}$extraScale]
+                }
+            """.trimIndent()
+            val scale = transformToClientPlotConfig(spec).createScales().getValue(Aes.COLOR)
+            assertEquals(expectedName, scale.name)
+            assertEquals(listOf(2.0, 1.0), scale.getScaleBreaks().domainValues)
+        }
+
+        checkLegend("", "CCC")
+        checkLegend(""", {"aesthetic": "color", "discrete": true, "name": "Override"}""", "Override")
+    }
+
+    @Test
     fun `label ggplot() + geom_point(color=as_discrete('cyl', label='clndr'))`() {
         val spec = """
             |{
