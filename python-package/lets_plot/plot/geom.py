@@ -6939,9 +6939,10 @@ def geom_step(mapping=None, *, data=None, stat=None, position=None, show_legend=
         Result of the call to the `layer_tooltips() <https://lets-plot.org/python/pages/api/lets_plot.layer_tooltips.html>`__ function.
         Specify appearance, style and content.
         Set tooltips='none' to hide tooltips from the layer.
-    direction : {'hv', 'vh'}, default='hv'
-        'hv' or 'HV' stands for horizontal then vertical;
-        'vh' or 'VH' stands for vertical then horizontal.
+    direction : {'hv', 'vh', 'mid'}, default='hv'
+        'hv' steps horizontally then vertically. 'vh' steps vertically then horizontally.
+        'mid' changes height halfway between adjacent x-values within each group.
+        Uppercase 'HV', 'VH' and 'MID' are also accepted.
     color_by : {'fill', 'color', 'paint_a', 'paint_b', 'paint_c'}, default='color'
         Define the color aesthetic for the geometry.
     na_rm : bool, default=False
@@ -6989,7 +6990,7 @@ def geom_step(mapping=None, *, data=None, stat=None, position=None, show_legend=
         x = np.arange(n)
         y = np.random.randint(5, size=n)
         ggplot({'x': x, 'y': y}, aes(x='x', y='y')) + \\
-            geom_step() + \\
+            geom_step(direction='mid') + \\
             coord_fixed()
 
     |

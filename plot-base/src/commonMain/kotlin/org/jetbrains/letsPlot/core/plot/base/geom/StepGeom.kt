@@ -44,15 +44,11 @@ class StepGeom : LineGeom() {
         val linesHelper = LinesHelper(pos, coord, ctx)
 
         val pathDataList = linesHelper.createPaths(dataPoints, toLocationFor(overallAesBounds(ctx)))
-        val horizontalThenVertical = when {
-            !ctx.flipped && myDirection == Direction.HV -> true
-            ctx.flipped && myDirection == Direction.VH -> true
-            else -> false
-        }
-        val linePaths = linesHelper.createSteps(pathDataList, horizontalThenVertical)
+        val linePaths = linesHelper.createSteps(pathDataList, myDirection, ctx.flipped)
 
         root.appendNodes(linePaths)
 
+        // Only observations have tooltip data, not the intermediate step corners.
         val targetCollectorHelper = TargetCollectorHelper(ctx)
         targetCollectorHelper.addPaths(pathDataList)
 
@@ -74,7 +70,38 @@ class StepGeom : LineGeom() {
     }
 
     enum class Direction {
-        HV, VH;
+        HV, VH, MID;
+
+        internal fun stepCoordinates(points: List<DoubleVector>, flipped: Boolean): List<DoubleVector> {
+            if (points.size < 2) return points
+
+            val result = ArrayList<DoubleVector>()
+            result.add(points.first())
+            for (i in 1 until points.size) {
+                val prev = points[i - 1]
+                val point = points[i]
+                when (this) {
+                    HV, VH -> {
+                        val horizontalFirst = (this == HV) != flipped
+                        result.add(if (horizontalFirst) DoubleVector(point.x, prev.y) else DoubleVector(prev.x, point.y))
+                    }
+                    MID -> {
+                        // The original x-axis runs vertically in flipped client coordinates.
+                        if (flipped) {
+                            val midY = (prev.y + point.y) / 2
+                            result.add(DoubleVector(prev.x, midY))
+                            result.add(DoubleVector(point.x, midY))
+                        } else {
+                            val midX = (prev.x + point.x) / 2
+                            result.add(DoubleVector(midX, prev.y))
+                            result.add(DoubleVector(midX, point.y))
+                        }
+                    }
+                }
+                result.add(point)
+            }
+            return result
+        }
 
         companion object {
 
@@ -82,7 +109,8 @@ class StepGeom : LineGeom() {
                 return when (str) {
                     "hv", "HV" -> HV
                     "vh", "VH" -> VH
-                    else -> throw IllegalArgumentException("Direction $str is not allowed, only accept 'hv' or 'vh'")
+                    "mid", "MID" -> MID
+                    else -> throw IllegalArgumentException("Invalid direction '$str'. Expected 'hv', 'vh' or 'mid'.")
                 }
             }
         }
