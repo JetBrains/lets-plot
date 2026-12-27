@@ -13,6 +13,13 @@ import kotlin.test.assertEquals
 
 class FloatingTest {
     @Test
+    fun secondSubnormalUsesShortestDecimal() {
+        val value = Double.fromBits(2L)
+        assertEquals(fromScientific(1, "0", -323), fromNumber(value))
+        assertEquals(fromScientific(1, "0", -323, "-"), fromNumber(-value))
+    }
+
+    @Test
     fun invariants() {
         assertEquals(ZERO, fromScientific(0, "", 0))
         assertEquals(ZERO, fromScientific(0, "000000", 0))
