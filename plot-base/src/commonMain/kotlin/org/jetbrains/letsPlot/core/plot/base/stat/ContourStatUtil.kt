@@ -17,35 +17,6 @@ object ContourStatUtil {
     private val xLoc = doubleArrayOf(0.0, 1.0, 1.0, 0.0, .5)
     private val yLoc = doubleArrayOf(0.0, 0.0, 1.0, 1.0, .5)
 
-    /**
-     * @param xs - series defining x-coordinates of data-points
-     * @return Pair(col, row) or fail if not a regular grid
-     */
-    internal fun estimateRegularGridShape(xs: List<Double?>): Pair<Int, Int> {
-        // num of columns
-        // regular X/Y grid is expected
-        var colCount = 0
-        var x0: Double? = null
-        for (x in xs) {
-            if (x0 == null) {
-                x0 = x
-            } else if (x == x0) {
-                break
-            }
-            colCount++
-        }
-
-        if (colCount <= 1) {
-            throw IllegalArgumentException("Data grid must be at least 2 columns wide (was $colCount)")
-        }
-        val rowCount = xs.size / colCount
-        if (rowCount <= 1) {
-            throw IllegalArgumentException("Data grid must be at least 2 rows tall (was $rowCount)")
-        }
-
-        return Pair(colCount, rowCount)
-    }
-
     fun computeLevels(data: DataFrame, binOptions: BinStatUtil.BinOptions): List<Double>? {
         if (!(data.has(TransformVar.X) && data.has(TransformVar.Y) && data.has(
                 TransformVar.Z
@@ -72,11 +43,33 @@ object ContourStatUtil {
 
     internal fun computeContours(data: DataFrame, levels: List<Double>): Map<Double, List<List<DoubleVector>>> {
         val xVector = data.getNumeric(TransformVar.X)
+        val yVector = data.getNumeric(TransformVar.Y)
         val zVector = data.getNumeric(TransformVar.Z)
 
-        val shape = estimateRegularGridShape(xVector)
-        val colCount = shape.first
-        val rowCount = shape.second
+        fun coordinateIndices(values: List<Double?>): Map<Double, Int> =
+            values.filterNotNull().distinct().sorted().withIndex().associate { it.value to it.index }
+
+        val columns = coordinateIndices(xVector)
+        val rows = coordinateIndices(yVector)
+        val colCount = columns.size
+        val rowCount = rows.size
+        require(colCount >= 2) { "Data grid must be at least 2 columns wide (was $colCount)" }
+        require(rowCount >= 2) { "Data grid must be at least 2 rows tall (was $rowCount)" }
+        require(colCount.toLong() * rowCount == zVector.size.toLong()) {
+            "Data grid must contain one value for each (x, y) pair"
+        }
+
+        // Contour segments use row-major order, with x varying fastest.
+        val grid = MutableList<Double?>(zVector.size) { null }
+        val occupied = BooleanArray(grid.size)
+        for (i in zVector.indices) {
+            val col = columns.getValue(requireNotNull(xVector[i]) { "Missing x coordinate" })
+            val row = rows.getValue(requireNotNull(yVector[i]) { "Missing y coordinate" })
+            val index = row * colCount + col
+            require(!occupied[index]) { "Duplicate grid point at (${xVector[i]}, ${yVector[i]})" }
+            occupied[index] = true
+            grid[index] = zVector[i]
+        }
 
         val xRange = data.range(TransformVar.X)!!
         val yRange = data.range(TransformVar.Y)!!
@@ -86,7 +79,7 @@ object ContourStatUtil {
             yRange,
             colCount,
             rowCount,
-            zVector,
+            grid,
             levels
         )
     }
