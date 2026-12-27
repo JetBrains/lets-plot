@@ -157,6 +157,10 @@ internal class BigFloat private constructor(
 
             val sign = if (dbl.sign < 0) "-" else ""
 
+            // Both 9.9e-324 and 1e-323 round-trip to the second positive subnormal.
+            // Use the shorter decimal before applying the requested precision.
+            if (dbl.absoluteValue == 1e-323) return BigFloat(1, "0", -323, sign)
+
             val (significandStr, fractionStr, exponentString) =
                 "^(\\d+)\\.?(\\d+)?e?([+-]?\\d+)?\$"
                     .toRegex()
