@@ -9,6 +9,38 @@ import org.jetbrains.letsPlot.core.util.PlotExportCommon.SizeUnit
 import kotlin.test.Test
 
 class PlotSvgExportTest {
+    @Test
+    fun `single point sized in radial units fits the polar panel`() {
+        assertThat(polarPointRadius("y")).isBetween(30.0, 100.0)
+    }
+
+    @Test
+    fun `radial size follows the flipped polar axis`() {
+        assertThat(polarPointRadius("x", theta = "y")).isBetween(30.0, 100.0)
+    }
+
+    private fun polarPointRadius(unit: String, theta: String = "x"): Double {
+        val spec = parsePlotSpec("""
+            {
+              "kind": "plot",
+              "coord": {"name": "polar", "theta": "$theta"},
+              "layers": [{
+                "geom": "point", "x": 0, "y": 0, "size": 10,
+                "size_unit": "$unit", "color": "#123456"
+              }]
+            }
+        """.trimIndent())
+        val svg = MonolithicCommon.buildSvgImageFromRawSpecs(spec, DoubleVector(400, 400)) { }
+
+        fun findPoint(node: XmlNode.Element): XmlNode.Element? {
+            if (node.name == "circle" && node.attributes.values.any { "#123456" in it }) return node
+            return node.children.filterIsInstance<XmlNode.Element>().firstNotNullOfOrNull(::findPoint)
+        }
+
+        val point = findPoint(Xml.parse(svg).root as XmlNode.Element) ?: error("Missing polar point")
+        return point.attributes.getValue("r").toDouble()
+    }
+
     val plotSpec = parsePlotSpec("""
             |{
             |  "kind": "plot",

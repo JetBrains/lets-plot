@@ -11,6 +11,7 @@ import org.jetbrains.letsPlot.core.commons.data.SeriesUtil
 import org.jetbrains.letsPlot.core.plot.base.*
 import org.jetbrains.letsPlot.core.plot.base.geom.DimensionUnit
 import org.jetbrains.letsPlot.core.plot.base.geom.DimensionsUtil
+import org.jetbrains.letsPlot.core.plot.base.geom.PointGeom
 import org.jetbrains.letsPlot.core.plot.base.geom.WithHeight
 import org.jetbrains.letsPlot.core.plot.base.geom.WithWidth
 import org.jetbrains.letsPlot.core.plot.base.geom.util.YOrientationAesthetics
@@ -65,7 +66,8 @@ object PositionalScalesUtil {
             adjustedXDomains,
             layersByTile,
             facets.freeHScale,
-            withExpand
+            radial = coordProvider.isPolar && coordProvider.flipped,
+            withExpand = withExpand
         )
         val finalizedYDomains: List<DoubleSpan> = finalizeDomains(
             Aes.Y,
@@ -73,7 +75,8 @@ object PositionalScalesUtil {
             adjustedYDomains,
             layersByTile,
             facets.freeVScale,
-            withExpand
+            radial = coordProvider.isPolar && !coordProvider.flipped,
+            withExpand = withExpand
         )
 
         return finalizedXDomains.zip(finalizedYDomains)
@@ -85,11 +88,24 @@ object PositionalScalesUtil {
         domainByTile: List<DoubleSpan?>,
         layersByTile: List<List<GeomLayer>>,
         freeScale: Boolean,
+        radial: Boolean,
         withExpand: Boolean
     ): List<DoubleSpan> {
 
         fun expandDomain(domain: DoubleSpan?, scale: Scale, layers: List<GeomLayer>): DoubleSpan? {
-            return RangeUtil.expandRange(domain, aes, scale, layers, withExpand)
+            val expanded = RangeUtil.expandRange(domain, aes, scale, layers, withExpand)
+            if (!radial || !scale.isContinuousDomain || expanded == null || expanded.length != 0.0) {
+                return expanded
+            }
+
+            // A single radius normally gets a one-unit span. A larger point in radial
+            // units would cover the entire panel, so allow room for its diameter.
+            val diameter = layers.mapNotNull { layer ->
+                val point = layer.geom as? PointGeom ?: return@mapNotNull null
+                if (point.sizeUnit != aes.name || !layer.hasConstant(Aes.SIZE)) return@mapNotNull null
+                layer.getConstant(Aes.SIZE).takeIf { it.isFinite() && it > 1.0 }
+            }.maxOrNull() ?: return expanded
+            return DoubleSpan(expanded.lowerEnd - diameter / 2, expanded.upperEnd + diameter / 2)
         }
 
         return when {
