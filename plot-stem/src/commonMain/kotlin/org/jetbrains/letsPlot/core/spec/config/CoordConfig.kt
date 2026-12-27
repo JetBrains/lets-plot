@@ -14,6 +14,10 @@ import org.jetbrains.letsPlot.core.spec.config.OptionsAccessor.Companion.over
 
 object CoordConfig {
 
+    internal fun isFixed(coordOpts: Any?): Boolean {
+        return coordOpts != null && getCoordName(coordOpts) == Option.CoordName.FIXED
+    }
+
     fun allowsDomainExpand(coordOpts: Any?): Boolean {
         if (coordOpts == null) return true
         return getCoordName(coordOpts) != Option.CoordName.POLAR

@@ -13,6 +13,7 @@ import org.jetbrains.letsPlot.core.plot.base.DataFrame
 import org.jetbrains.letsPlot.core.plot.base.data.DataFrameUtil
 import org.jetbrains.letsPlot.core.plot.base.theme.Theme
 import org.jetbrains.letsPlot.core.plot.builder.assemble.PlotFacets
+import org.jetbrains.letsPlot.core.plot.builder.assemble.facet.FacetWrap
 import org.jetbrains.letsPlot.core.plot.builder.data.OrderOptionUtil
 import org.jetbrains.letsPlot.core.plot.builder.scale.MapperProvider
 import org.jetbrains.letsPlot.core.plot.builder.scale.ScaleProvider
@@ -145,6 +146,12 @@ abstract class PlotConfig(
             facetConfig.createFacets(dataByLayer)
         } else {
             PlotFacets.UNDEFINED
+        }
+
+        if (facets is FacetWrap && (facets.freeHScale || facets.freeVScale)) {
+            require(!CoordConfig.isFixed(get(Option.Plot.COORD))) {
+                "coord_fixed() doesn't support free scales in facet_wrap(). Use scales='fixed'."
+            }
         }
     }
 
