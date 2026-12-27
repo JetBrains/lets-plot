@@ -5,7 +5,7 @@
 import io
 import json
 import os
-from typing import Union, List
+from typing import Union, List, overload
 
 __all__ = ['aes', 'layer']
 
@@ -13,6 +13,32 @@ from lets_plot._type_utils import LazyModule
 from lets_plot._global_settings import get_global_bool, has_global_value, FRAGMENTS_ENABLED
 
 geopandas = LazyModule('geopandas')
+
+
+# Show known mappings in editors while allowing custom aesthetics.
+@overload
+def aes(x=None, y=None, *,
+        color=..., colour=..., fill=..., alpha=...,
+        paint_a=..., paint_b=..., paint_c=...,
+        size=..., shape=..., linetype=..., linewidth=..., stroke=...,
+        label=..., group=..., weight=...,
+        xmin=..., xmax=..., ymin=..., ymax=...,
+        xend=..., yend=..., z=..., width=..., height=...,
+        slope=..., intercept=..., xintercept=..., yintercept=...,
+        lower=..., middle=..., upper=...,
+        xlower=..., xmiddle=..., xupper=...,
+        sample=..., quantile=..., violinwidth=...,
+        angle=..., radius=..., slice=..., explode=...,
+        family=..., fontface=..., lineheight=..., hjust=..., vjust=...,
+        point_size=..., point_stroke=...,
+        segment_color=..., segment_alpha=..., segment_size=...,
+        size_start=..., size_end=..., stroke_start=..., stroke_end=...,
+        lenstart=..., lenend=..., istart=..., iend=...) -> 'FeatureSpec': ...
+
+
+@overload
+def aes(x=None, y=None, **kwargs) -> 'FeatureSpec': ...
+
 
 def aes(x=None, y=None, **kwargs):
     """
