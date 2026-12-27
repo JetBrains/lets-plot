@@ -67,6 +67,31 @@ class TooltipConfigTest {
     }
 
     @Test
+    fun `color tooltip inherits gradient scale format`() {
+        val layer = buildGeomLayer(
+            geom = "point",
+            data = mapOf("x" to listOf(0, 1), "y" to listOf(0, 1), "g" to listOf(0.0, 1e10)),
+            mapping = mapOf("x" to "x", "y" to "y", "color" to "g"),
+            scales = listOf(mapOf(Option.Scale.AES to "color", Option.Scale.FORMAT to ".2~s"))
+        )
+
+        TooltipAssertions.assertGeneralTooltip(layer, listOf("g: 10G"), hitIndex = 1)
+    }
+
+    @Test
+    fun `explicit tooltip format overrides color scale format`() {
+        val layer = buildGeomLayer(
+            geom = "point",
+            data = data,
+            mapping = mapping,
+            tooltips = mapOf(FORMATS to listOf(mapOf(FIELD to "^color", FORMAT to ".1f"))),
+            scales = listOf(mapOf(Option.Scale.AES to "color", Option.Scale.FORMAT to ".2f"))
+        )
+
+        TooltipAssertions.assertGeneralTooltip(layer, listOf("cty: 15.0"))
+    }
+
+    @Test
     fun `default tooltip groups should stack line-like geoms and separate others`() {
         val lineLayer = buildGeomLayer(
             geom = "line",

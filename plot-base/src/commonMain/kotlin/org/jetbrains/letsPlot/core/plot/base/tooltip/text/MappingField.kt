@@ -30,21 +30,6 @@ class MappingField(
             FormatterUtil.byPattern(it, expFormat = ctx.expFormat, tz = ctx.tz)
         }
 
-//        // in tooltip use primary aes formatter (e.g. X for X_MIN, X_MAX etc)
-//        val primaryAes = aes.takeUnless { Aes.isPositionalXY(it) } ?: Aes.toAxisAes(aes, myDataAccess.isYOrientation)
-//
-//        val plotFormatter = ctx.getTooltipFormatter(primaryAes)
-//
-//        fun formatter(value: Any?): String {
-//            if (value != null && mappingFormatter != null) {
-//                return mappingFormatter.format(value)
-//            }
-//            return plotFormatter.invoke(value)
-//        }
-//
-//        myFormatter = ::formatter
-//        return myFormatter!!
-
         val formatter = if (mappingFormatter != null) {
             { value: Any? -> value?.let { mappingFormatter.format(value) } ?: "n/a" }
         } else {
@@ -53,8 +38,9 @@ class MappingField(
 
             if (Aes.isPositional(primaryAes)) { // ask scale for formatter
                 ctx.getTooltipFormatter(primaryAes)
-            } else { // use formatter provided by dtype or geom
-                val fmt = myDataAccess.defaultFormatters[primaryAes] ?: Any?::toString
+            } else {
+                val scaleFormatter = if (ctx.hasScale(primaryAes)) ctx.getScale(primaryAes).userFormatter else null
+                val fmt = scaleFormatter ?: myDataAccess.defaultFormatters[primaryAes] ?: Any?::toString
                 { value: Any? -> value?.let { fmt(it) } ?: "n/a" }
             }
         }
