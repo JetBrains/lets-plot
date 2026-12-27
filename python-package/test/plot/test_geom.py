@@ -65,3 +65,13 @@ def test_layer_tooltips_none():
 def test_layer_tooltips_geom_blank():
     spec = gg.ggplot() + gg.geom_blank()
     assert spec.as_dict()['layers'][0] == { 'geom': 'blank', 'data_meta': {}, 'mapping': {}, 'inherit_aes': False,  'tooltips': 'none'}
+
+
+def test_combined_summary_pointrange():
+    for layer in (gg.geom_pointrange(stat='summary', fn_data='mean_se', fn_args={'mult': 1}),
+                  gg.stat_summary(fn_data='mean_se', fn_args={'mult': 1})):
+        spec = layer.as_dict()
+        assert spec['geom'] == 'pointrange'
+        assert spec['stat'] == 'summary'
+        assert spec['fn_data'] == 'mean_se'
+        assert spec['fn_args'] == {'mult': 1}

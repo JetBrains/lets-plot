@@ -11,6 +11,7 @@ import org.jetbrains.letsPlot.core.commons.data.DataType
 import org.jetbrains.letsPlot.core.commons.data.SeriesUtil
 import org.jetbrains.letsPlot.core.plot.base.*
 import org.jetbrains.letsPlot.core.plot.base.data.DataFrameUtil
+import org.jetbrains.letsPlot.core.plot.base.stat.Stats
 import org.jetbrains.letsPlot.core.plot.base.tooltip.conf.TooltipBehavior
 import org.jetbrains.letsPlot.core.plot.base.util.YOrientationBaseUtil
 import org.jetbrains.letsPlot.core.plot.base.util.afterOrientation
@@ -276,9 +277,21 @@ class LayerConfig constructor(
             aopConversion = aopConversion
         )
 
+        // An explicit ..y.. selects the summary output. The stat still needs the inherited input.
+        val summaryAes = Aes.Y.afterOrientation(isYOrientation)
+        val inputMappings = if (!clientSide && statKind == StatKind.SUMMARY &&
+            aesMappings[summaryAes] == Stats.Y && layerMappings[summaryAes.name] == Stats.Y.name
+        ) {
+            val inherited = plotMappings[summaryAes.name]
+            val input = rawCombinedData.variables().firstOrNull { it.isOrigin && it.name == inherited }
+            if (input != null) aesMappings + (summaryAes to input) else aesMappings
+        } else {
+            aesMappings
+        }
+
         varBindings = LayerConfigUtil.createBindings(
             rawCombinedData,
-            aesMappings,
+            inputMappings,
             consumedAesSet,
             clientSide
         )

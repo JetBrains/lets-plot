@@ -353,6 +353,11 @@ open class PlotConfigBackend constructor(
             varsToKeep.removeAll(notRenderedVars)
             varsToKeep.addAll(renderedVars)
 
+            // The backend binds the inherited summary input, but the client needs the explicit output.
+            if (layerConfig.statKind == StatKind.SUMMARY && Stats.Y.name in layerConfig.getMap(MAPPING).values) {
+                varsToKeep.add(Stats.Y)
+            }
+
             varsToKeep.addAll(SMOOTH_STAT_VARS_TO_KEEP)
             varsToKeep.addAll(layerConfig.ownData.variables().filter { it.label.contains("smooth_eq_coef_") })
 

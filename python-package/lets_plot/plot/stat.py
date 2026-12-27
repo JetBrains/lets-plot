@@ -13,6 +13,7 @@ def stat_summary(mapping=None, *, data=None, geom=None,
                  sampling=None, tooltips=None,
                  orientation=None,
                  fun=None, fun_min=None, fun_max=None,
+                 fn_data=None, fn_args=None,
                  quantiles=None,
                  color_by=None, fill_by=None,
                  na_rm=None,
@@ -60,6 +61,12 @@ def stat_summary(mapping=None, *, data=None, geom=None,
     fun_max : {'count', 'sum', 'mean', 'median', 'min', 'max', 'lq', 'mq', 'uq'}, default='max'
         Name of function computing stat variable '..ymax..'.
         Names 'lq', 'mq', 'uq' corresponds to lower, middle and upper quantiles, default=[0.25, 0.5, 0.75].
+    fn_data : {'mean_sdl', 'mean_se'}
+        Compute the mean and both bounds together instead of using fun, fun_min or fun_max.
+        'mean_sdl' uses two sample standard deviations on either side of the mean.
+        'mean_se' uses one standard error of the mean. A single observation has no bounds.
+    fn_args : dict
+        Override the non-negative multiplier for fn_data, e.g. fn_args={'mult': 1}.
     quantiles : list of float, default=[0.25, 0.5, 0.75]
         A list of probabilities defining the quantile functions 'lq', 'mq' and 'uq'.
         Must contain exactly 3 values between 0 and 1.
@@ -82,7 +89,12 @@ def stat_summary(mapping=None, *, data=None, geom=None,
 
     Notes
     -----
-    Computed variables:
+    With ``fn_data``, the mean and interval bounds map automatically to
+    ``..y..``, ``..ymin..`` and ``..ymax..``, respectively. For example,
+    ``geom_pointrange(stat='summary', fn_data='mean_sdl', fn_args={'mult': 1})``
+    shows one sample standard deviation on either side of the mean.
+
+    Computed variables when using separate functions:
 
     - ..y.. : result of calculating of ``fun``.
     - ..ymin.. : result of calculating of ``fun_min``.
@@ -156,6 +168,7 @@ def stat_summary(mapping=None, *, data=None, geom=None,
                  tooltips=tooltips,
                  orientation=orientation,
                  fun=fun, fun_min=fun_min, fun_max=fun_max,
+                 fn_data=fn_data, fn_args=fn_args,
                  quantiles=quantiles,
                  color_by=color_by, fill_by=fill_by,
                  na_rm=na_rm,

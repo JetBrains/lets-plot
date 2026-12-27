@@ -436,6 +436,22 @@ object StatProto {
     }
 
     private fun configureSummaryStat(options: OptionsAccessor): SummaryStat {
+        val fnData = options.getString(Summary.FN_DATA)
+        if (fnData != null) {
+            require(listOf(Summary.FUN, Summary.FUN_MIN, Summary.FUN_MAX).none(options::has)) {
+                "fn_data cannot be combined with fun, fun_min or fun_max"
+            }
+            val args = options.getMap(Summary.FN_ARGS)
+            require(args.keys.all { it == Summary.MULT }) { "fn_args only supports 'mult'" }
+            val mult = OptionsAccessor(args).getDouble(Summary.MULT)
+            return when (fnData) {
+                "mean_sdl" -> SummaryStat.meanInterval(mult ?: 2.0, standardError = false)
+                "mean_se" -> SummaryStat.meanInterval(mult ?: 1.0, standardError = true)
+                else -> throw IllegalArgumentException("Unknown fn_data: $fnData")
+            }
+        }
+        require(!options.has(Summary.FN_ARGS)) { "fn_args requires fn_data" }
+
         val (yAggFun, yMinFun, yMaxFun) = getSummaryAggFunctions(options)
 
         return SummaryStat(yAggFun, yMinFun, yMaxFun)

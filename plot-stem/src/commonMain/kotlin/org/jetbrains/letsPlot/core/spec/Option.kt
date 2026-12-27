@@ -678,6 +678,9 @@ object Option {
             const val FUN = "fun"
             const val FUN_MIN = "fun_min"
             const val FUN_MAX = "fun_max"
+            const val FN_DATA = "fn_data"
+            const val FN_ARGS = "fn_args"
+            const val MULT = "mult"
 
             object Functions {
                 const val COUNT = "count"
