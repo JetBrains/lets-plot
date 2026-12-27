@@ -13,8 +13,39 @@ import org.jetbrains.letsPlot.core.spec.PlotConfigUtil
 import org.jetbrains.letsPlot.core.spec.front.PlotConfigFrontend
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class PlotConfigTest {
+    @Test
+    fun fixedCoordinatesRejectFreeWrapScales() {
+        for (scales in listOf("free", "free_x", "free_y")) {
+            val error = assertFailsWith<IllegalArgumentException>(scales) {
+                wrapPlot("fixed", scales)
+            }
+            assertEquals("coord_fixed() doesn't support free scales in facet_wrap(). Use scales='fixed'.", error.message)
+        }
+    }
+
+    @Test
+    fun compatibleWrapScalesAreAccepted() {
+        wrapPlot("fixed", "fixed")
+        wrapPlot("cartesian", "free")
+    }
+
+    private fun wrapPlot(coord: String, scales: String) {
+        val spec = """
+            {
+                'kind': 'plot',
+                'data': {'x': [0, 0, 2, 0, 0, 8], 'y': [0, 1, 0, 0, 2, 0], 'f': ['a', 'a', 'a', 'b', 'b', 'b']},
+                'mapping': {'x': 'x', 'y': 'y'},
+                'layers': [{'geom': 'point'}],
+                'coord': {'name': '$coord'},
+                'facet': {'name': 'wrap', 'facets': 'f', 'scales': '$scales', 'nrow': 1}
+            }
+        """.trimIndent()
+        PlotConfigFrontend.createForTesting(parsePlotSpec(spec)) {}
+    }
+
     @Test
     fun scaleOptionsAreMergedForTheSameAes() {
         val spec = "{" +
