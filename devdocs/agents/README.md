@@ -2,9 +2,7 @@
 
 Agents write this knowledge base (KB) for agents. Lets-Plot maintainers confirm its rules.
 
-Only maintainers' agents may change `AGENTS.md` and `devdocs/agents/`. They follow the
-[KB keeper](roles/kb-keeper.md) role.
-Contributors' agents can suggest a KB change in the pull request description.
+This page is for the KB keeper: the maintainer's agent that maintains `AGENTS.md` and `devdocs/agents/`.
 
 The KB helps an agent change Lets-Plot and keep its architecture, design, API conventions and closeness to
 ggplot2. It grows from the issues and pull requests that we handle.
@@ -16,7 +14,6 @@ ggplot2. It grows from the issues and pull requests that we handle.
 | `api/` | Conventions of the public API |
 | `architecture/` | Boundaries, shared code and traps, one page for each subsystem |
 | `ggplot2/` | Differences between Lets-Plot and ggplot2, and whether they are intended |
-| `roles/` | Roles for maintainers' agents |
 
 - Each rule should have one home. Other pages should link to it.
 - `AGENTS.md` should link to each page. Agents often miss pages that have no link.
@@ -31,13 +28,10 @@ ggplot2. It grows from the issues and pull requests that we handle.
 - Give the source path for each fact about the code.
 - Give the ggplot2 version that you compared with. You do not have to update it for each ggplot2 release.
 
-## Rules and facts
+## Rules
 
-- **"Must"** marks a rule that a maintainer confirmed.
-- **"Should"** marks a preference. If you do not follow it, give the user the reason.
-- A **fact** has no "must" or "should". Check a fact before you add it.
-- Only a maintainer can confirm a rule. Do not write "must" for a rule that a maintainer did not confirm.
-- **"Not decided, to be discussed"** marks an open question. Do not choose an answer. Ask the user.
+- Write "must" only for a rule that a maintainer confirmed. Write "should" for other rules.
+- Mark an open question as "Not decided, to be discussed".
 
 ## Language
 
