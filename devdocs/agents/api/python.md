@@ -8,5 +8,3 @@ Source: `python-package/lets_plot/`
 - You must replace each dot in the ggplot2 name with an underscore. Example: `na.rm` becomes `na_rm`.
 - You must not add an underscore that ggplot2 does not have. Example: `ncol` stays `ncol`, not `n_col`.
 - You must compare a parameter name from an issue with ggplot2 before you use it.
-
-Compared with ggplot2 4.0.1: no Lets-Plot parameter differs from the ggplot2 parameter only in its separators.
