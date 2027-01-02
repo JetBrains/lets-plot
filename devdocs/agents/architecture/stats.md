@@ -26,9 +26,3 @@ Two cases exist. They are facts, not permission to add more:
 
 Sources: `config/LayerConfig.kt` and `back/PlotConfigBackend.kt` in
 `plot-stem/src/commonMain/kotlin/org/jetbrains/letsPlot/core/spec/`.
-
-## Traps
-
-- `DensityStatUtil.stdDev()` is private and divides by n. The R function `sd()` divides by n - 1.
-  Do not copy `stdDev()` when you need the sample standard deviation.
-  See issue #1530. Remove this trap when the issue is fixed.
