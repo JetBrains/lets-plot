@@ -181,7 +181,11 @@ def layer(geom=None, stat=None, data=None, mapping=None, position=None, **kwargs
     """
     # todo: other parameters: inherit.aes = TRUE, subset = NULL, show.legend = NA
 
-    return LayerSpec(**locals())
+    if isinstance(kwargs.get('tooltips'), (list, tuple)):
+        from .tooltip import layer_tooltips
+        kwargs['tooltips'] = layer_tooltips(kwargs['tooltips'])
+
+    return LayerSpec(geom=geom, stat=stat, data=data, mapping=mapping, position=position, **kwargs)
 
 
 def _filter_none(original: dict) -> dict:
